@@ -12,7 +12,7 @@
 #top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#brand{padding:9px 13px;font-weight:900;color:var(--gold)}#stats{padding:8px 12px;display:flex;gap:12px;font-size:12px;flex-wrap:wrap}#actions{position:absolute;top:70px;right:12px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;max-width:65%;justify-content:flex-end}#actions button{font-size:12px;padding:8px 10px}
 #hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 16px;font-size:12px;white-space:nowrap;max-width:90%;text-align:center}
 #speed{position:absolute;bottom:18px;right:14px;padding:10px 14px;min-width:90px;text-align:center;display:none}#speed strong{font-size:25px;color:var(--gold)}
-#toast{position:absolute;top:125px;left:50%;transform:translateX(-50%);padding:10px 18px;opacity:0;transition:.25s;white-space:nowrap;font-size:13px}#toast.show{opacity:1}
+#toast{position:absolute;top:125px;left:50%;transform:translateX(-50%);padding:10px 18px;opacity:0;transition:.25s;white-space:nowrap;font-size:13px;z-index:12}#toast.show{opacity:1}
 #modal{position:fixed;inset:0;background:#05090dcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}#modal.open{display:flex}.window{width:min(560px,100%);max-height:85vh;overflow:auto;padding:20px}.window h2{margin:0 0 8px;color:var(--gold)}.window p{color:#c6d0d9;font-size:13px;line-height:1.9}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.card{padding:12px;border:1px solid var(--line);border-radius:13px;background:#ffffff08}.card b{display:block;margin-bottom:5px}.card small{color:#b6c1ca;line-height:1.8}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}
 #start{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#304b51,#101820 60%,#090d12);padding:20px}#startbox{width:min(520px,100%);text-align:center;padding:28px}#start h1{font-size:clamp(38px,9vw,66px);margin:0;color:var(--gold);text-shadow:0 6px 30px #f4b94255}#start .sub{color:#c9d2d8;line-height:2;font-size:13px}#start button{min-width:130px;margin:5px}
 #touch{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}.stick{position:absolute;bottom:28px;left:24px;width:124px;height:124px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff44;pointer-events:auto}.knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#ffffff55;border:1px solid #ffffff99}.touchbtns{position:absolute;bottom:25px;right:16px;display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}.touchbtns button{height:56px;padding:4px;font-size:11px;border-radius:50%;background:#172633dd}
@@ -46,7 +46,12 @@
 (function () {
   const startButton = document.getElementById('play');
   startButton.addEventListener('click', function () {
-    document.getElementById('start').style.display = 'none';
+    if (window.__gameReady) {
+      document.getElementById('start').style.display = 'none';
+    } else {
+      const toast = document.getElementById('toast');
+      if (toast) { toast.textContent = 'بازی هنوز بارگذاری نشده؛ اتصال اینترنت یا خطای موتور سه‌بعدی را بررسی می‌کنم.'; toast.classList.add('show'); }
+    }
   });
   window.addEventListener('error', function (event) {
     const toast = document.getElementById('toast');
@@ -69,7 +74,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s), fa=n=>Math.floor(n).toLocaleString('fa-IR');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6d5);scene.fog=new THREE.Fog(0x9bc6d5,85,260);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,3200);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,3200);camera.position.set(0,5,15);camera.lookAt(0,0,7);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x59604b,2.0));const sun=new THREE.DirectionalLight(0xffedc5,2.3);sun.position.set(-70,100,50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -374,7 +379,7 @@ gltfLoader.load(ASSET.car,gltf=>{
 });
 
 let last=performance.now(),walkT=0;
-function update(dt){if(playerMixer)playerMixer.update(dt);gameMin+=dt*2.2;if(gameMin>=60){gameMin=0;gameHour=(gameHour+1)%24;sync()}const daylight=Math.max(.15,Math.sin((gameHour-6)/12*Math.PI));sun.intensity=.35+daylight*2;scene.background.setHSL(.56,.35,.12+daylight*.42);scene.fog.color.copy(scene.background);
+function update(dt){if(playerModelMixer)playerModelMixer.update(dt);gameMin+=dt*2.2;if(gameMin>=60){gameMin=0;gameHour=(gameHour+1)%24;sync()}const daylight=Math.max(.15,Math.sin((gameHour-6)/12*Math.PI));sun.intensity=.35+daylight*2;scene.background.setHSL(.56,.35,.12+daylight*.42);scene.fog.color.copy(scene.background);
 if(inCar&&currentCar){const c=currentCar,forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),turn=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);c.speed+=forward*dt*13;c.speed*=Math.pow(.985,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-9,27);c.group.rotation.y+=turn*dt*(.9+Math.abs(c.speed)*.035)*Math.sign(c.speed||1);const dir=new THREE.Vector3(Math.sin(c.group.rotation.y),0,Math.cos(c.group.rotation.y));c.group.position.addScaledVector(dir,c.speed*dt);c.wheels.forEach(w=>w.rotation.x+=c.speed*dt*2);$('#kmh').textContent=fa(Math.abs(c.speed)*3.6);player.position.copy(c.group.position)}
 else if(!inside){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;const mag=Math.hypot(f,s);if(mag>.05){yaw=Math.atan2(s,f)+camYaw;const sp=(running||keys.ShiftLeft?8:4.2);player.position.x+=Math.sin(yaw)*sp*dt;player.position.z+=Math.cos(yaw)*sp*dt;player.rotation.y=yaw;walkT+=dt*sp*5;legs[0].rotation.x=Math.sin(walkT)*.55;legs[1].rotation.x=-Math.sin(walkT)*.55;if(activeCharacter)activeCharacter.position.y=Math.abs(Math.sin(walkT*1.0))*.045}if(keys.Space&&onGround){jumpV=7;onGround=false}if(!onGround){player.position.y+=jumpV*dt;jumpV-=19*dt;if(player.position.y<=0){player.position.y=0;onGround=true;jumpV=0}}}
 for(const c of cars){if(c.npc){c.group.position.x+=Math.sin(performance.now()*.0002+c.group.position.z)*dt*2;c.group.position.z+=Math.cos(performance.now()*.00018+c.group.position.x)*dt*2;c.group.rotation.y+=dt*.15}}
@@ -383,8 +388,9 @@ const target=inCar&&currentCar?currentCar.group.position:player.position;const d
 $('#hint').textContent=inside?'داخل ساختمان · E برای خروج':inCar?'رانندگی · WASD حرکت · E پیاده‌شدن':'WASD حرکت · Shift دویدن · Space پرش · E تعامل · F خودرو';
 drawMap();}
 function drawMap(){const c=$('#map').getContext('2d');c.clearRect(0,0,220,220);c.fillStyle='#17252d';c.fillRect(0,0,220,220);c.strokeStyle='#9ca9a8';c.lineWidth=7;for(let i=0;i<7;i++){let p=110+(i-3)*32*1.6;c.beginPath();c.moveTo(p,0);c.lineTo(p,220);c.moveTo(0,p);c.lineTo(220,p);c.stroke()}c.fillStyle='#ffd05d';c.beginPath();c.arc(110+player.position.x*.5,110+player.position.z*.5,5,0,Math.PI*2);c.fill()}
-function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
-$('#play').onclick=()=>{$('#start').style.display='none';toast('به شهر موزی خوش آمدی!')};$('#newgame').onclick=()=>{if(confirm('تمام پیشرفت ذخیره‌شده پاک شود؟')){localStorage.removeItem('shahrMooziSave');location.reload()}};
+function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;try{update(dt)}catch(err){console.error('Game update failed:',err);if(!window.__loopErrorShown){window.__loopErrorShown=true;toast('خطای اجرای بازی: '+(err?.message||'خطای نامشخص'))}}try{renderer.render(scene,camera)}catch(err){console.error('Render failed:',err);if(!window.__renderErrorShown){window.__renderErrorShown=true;toast('خطا در نمایش سه‌بعدی؛ مرورگر یا WebGL را بررسی کن.')}}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__gameReady = true;
+$('#play').onclick=()=>{if(window.__gameReady){$('#start').style.display='none';toast('به شهر موزی خوش آمدی!')}};$('#newgame').onclick=()=>{if(confirm('تمام پیشرفت ذخیره‌شده پاک شود؟')){localStorage.removeItem('shahrMooziSave');location.reload()}};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 addEventListener('contextmenu',e=>e.preventDefault());
 </script>
